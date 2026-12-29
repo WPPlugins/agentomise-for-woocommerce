@@ -3,7 +3,7 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 // Network activation is not supported; cleanup covers the current site only.
-foreach ( array( 'wacc_settings', 'wacc_readiness', 'wacc_verification', 'wacc_events', 'wacc_schema', 'wacc_telemetry' ) as $wacc_option ) {
+foreach ( array( 'wacc_settings', 'wacc_readiness', 'wacc_verification', 'wacc_events', 'wacc_schema', 'wacc_telemetry', 'wacc_usage_notice' ) as $wacc_option ) {
 	delete_option( $wacc_option );
 }
 wp_clear_scheduled_hook( 'wacc_cleanup' );

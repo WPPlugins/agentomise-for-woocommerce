@@ -3,7 +3,7 @@
  * Plugin Name: Agentomise for WooCommerce
  * Plugin URI: https://agentomise.com/
  * Description: Let customer agents shop and submit purchases through native WooCommerce checkout and installed payment gateways.
- * Version: 0.5.0
+ * Version: 0.5.1
  * Requires at least: 6.6
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WACC_VERSION', '0.5.0' );
+define( 'WACC_VERSION', '0.5.1' );
 define( 'WACC_FILE', __FILE__ );
 
 register_activation_hook( __FILE__, static function ( $network_wide ) {

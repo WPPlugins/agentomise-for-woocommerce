@@ -4,12 +4,31 @@ namespace AgentCommerceCompanion;
 defined( 'ABSPATH' ) || exit;
 
 final class Admin {
+	const USAGE_NOTICE = 'wacc_usage_notice';
 	const SLUG = 'wacc-readiness';
 	const TABS = array( 'setup' => 'Setup', 'readiness' => 'Readiness checks', 'catalogue' => 'Catalogue audit', 'verification' => 'Purchase verification', 'diagnostics' => 'Diagnostics' );
 
 	public function register() {
+		add_action( 'admin_notices', array( $this, 'usage_notice' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_post_wacc_action', array( $this, 'handle' ) );
+	}
+
+	/** Offer once per site. Ignoring the invitation never enables reporting. */
+	public function usage_notice() {
+		if ( ! current_user_can( 'manage_options' ) || 'production' !== wp_get_environment_type()
+			|| get_option( Telemetry::OPTION ) || get_option( self::USAGE_NOTICE ) ) { return; }
+		$screen = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'woocommerce_page_' . self::SLUG, 'settings_page_' . self::SLUG ), true ) ) { return; }
+		if ( ! add_option( self::USAGE_NOTICE, 'shown', '', false ) ) { return; }
+
+		echo '<div class="notice notice-info"><p><strong>Help improve Agentomise</strong></p>';
+		echo '<p>May we send daily usage reports to agentomise.com to improve shopping and checkout reliability? Reports include a random installation ID, software versions, shopping mode, readiness and counts of carts, handoffs, checkout attempts, paid orders and errors.</p>';
+		echo '<p>No customer details, payment information or order values are sent. Reports expire after 90 days. Sharing is optional. You can change your choice in Agentomise Setup.</p>';
+		$this->form( 'usage_invitation' );
+		echo '<p><button class="button button-primary" name="choice" value="allow" type="submit">Allow usage tracking</button> ';
+		echo '<button class="button" name="choice" value="decline" type="submit">No thanks</button> ';
+		echo '<a href="' . esc_url( self::url() . '#wacc-usage' ) . '">Learn more and preview the report</a></p></form></div>';
 	}
 
 	public function menu() {
@@ -47,9 +66,26 @@ final class Admin {
 				header( 'Content-Disposition: attachment; filename="server.json"' );
 				wp_send_json( Commerce\Discovery::document(), 200, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 				break;
+			case 'usage_invitation':
+				if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Access denied.', '', array( 'response' => 403 ) ); }
+				$choice = $input['choice'] ?? '';
+				if ( ! in_array( $choice, array( 'allow', 'decline' ), true ) ) { wp_die( 'Invalid choice.', '', array( 'response' => 400 ) ); }
+				if ( 'shown' !== get_option( self::USAGE_NOTICE ) || get_option( Telemetry::OPTION ) ) {
+					$message = 'This invitation is no longer active. Review your usage preference below.';
+					break;
+				}
+				$ok = 'decline' === $choice || Telemetry::consent( true );
+				if ( $ok ) {
+					update_option( self::USAGE_NOTICE, $choice, false );
+					$message = 'allow' === $choice ? 'Usage reporting enabled.' : 'Usage reporting remains off.';
+				} else {
+					$message = 'Reporting could not be enabled. Check database permissions and try again in Setup.';
+				}
+				break;
 			case 'telemetry':
 				if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Access denied.', '', array( 'response' => 403 ) ); }
 				$ok = Telemetry::consent( '1' === ( $input['share_usage'] ?? '' ) );
+				if ( $ok ) { update_option( self::USAGE_NOTICE, Telemetry::id() ? 'allow' : 'decline', false ); }
 				if ( ! $ok ) { $message = 'Could not enable reporting. Check the environment and database permissions.'; }
 				break;
 			case 'settings':
@@ -162,7 +198,7 @@ final class Admin {
 
 	private function usage() {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
-		echo '<h2>Help improve Agentomise</h2>';
+		echo '<h2 id="wacc-usage">Help improve Agentomise</h2>';
 		echo '<p>Optional daily reports help Agentomise measure adoption and checkout reliability. Reports include a random installation ID, software versions, shopping mode, readiness and counts of carts, handoffs, native attempts, paid orders and fixed errors. No customer details, order IDs or amounts are sent.</p>';
 		echo '<p>Agentomise stores reports at agentomise.com. The server receives your server IP and uses a temporary hash for rate limiting. Reports expire after 90 days. Uncheck and save to stop sharing and erase the local reporting queue. All features work without sharing.</p>';
 		echo '<details><summary>Preview today\'s report (UTC)</summary><pre>' . esc_html( wp_json_encode( Telemetry::report( gmdate( 'Y-m-d' ) ), JSON_PRETTY_PRINT ) ) . '</pre></details>';

@@ -4,7 +4,7 @@ Tags: woocommerce, agentic-commerce, shopping, checkout
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,7 +52,7 @@ Administrators can preview reports, opt in or withdraw under WooCommerce > Agent
 
 = Does updating enable usage reporting? =
 
-No. Reporting is off for new and existing stores. On production sites, administrators can preview the report under WooCommerce > Agentomise > Setup, check Allow Agentomise to share usage data and save. Uncheck and save to withdraw. Local diagnostics have a separate setting.
+No. Reporting stays off unless an administrator opts in. Existing opt-ins continue. On production sites without a recorded choice, an administrator sees one invitation on the Dashboard, Plugins or Agentomise screen. Choosing No thanks or ignoring the notice leaves reporting off. On production sites, administrators can preview the report under WooCommerce > Agentomise > Setup, check Allow Agentomise to share usage data and save. Uncheck and save to withdraw. Local diagnostics have a separate setting.
 
 = Do I need WooCommerce AI? =
 
@@ -82,10 +82,14 @@ This release uses the agentomise-for-woocommerce folder and retains the woo-agen
 
 == Upgrade Notice ==
 
-= 0.5.0 =
-Optional daily usage reporting is disabled by default. Existing shopping settings are unchanged.
+= 0.5.1 =
+Adds a one-time administrator invitation for optional usage reporting. Version 0.5.0 did not record refusals, so administrators who previously declined may see this invitation once.
 
 == Changelog ==
+
+= 0.5.1 =
+* Offers a one-time usage reporting choice to production site administrators after installation or upgrade.
+* Remembers the choice across updates and reactivation. Administrators can change it in Setup.
 
 = 0.5.0 =
 * Adds optional administrator-approved daily usage reports with a payload preview. Disabled by default.
